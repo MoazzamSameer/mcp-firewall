@@ -1,0 +1,94 @@
+groups:
+  - name: mcp-firewall.security
+    interval: 30s
+    rules:
+      - alert: MCPFirewallDenySpike
+        expr: sum(rate(mcp_firewall_decisions_total{decision="deny"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+          service: mcp-firewall
+          category: security
+        annotations:
+          summary: "MCP Firewall deny rate is spiking"
+          description: "The gateway is denying more than 0.5 tool calls per second over 5 minutes. Investigate prompt injection, exfiltration, or malicious MCP activity."
+
+      - alert: MCPFirewallReviewQueueSpike
+        expr: sum(rate(mcp_firewall_decisions_total{decision="review"}[10m])) > 0.25
+        for: 10m
+        labels:
+          severity: warning
+          service: mcp-firewall
+          category: security
+        annotations:
+          summary: "MCP Firewall review queue is growing"
+          description: "Review-required decisions are elevated. Check policy changes, new agents, or degraded classifier confidence."
+
+      - alert: MCPFirewallHighRiskScores
+        expr: histogram_quantile(0.95, sum by (le) (rate(mcp_firewall_risk_score_bucket[10m]))) > 80
+        for: 10m
+        labels:
+          severity: critical
+          service: mcp-firewall
+          category: security
+        annotations:
+          summary: "MCP Firewall high risk score p95"
+          description: "The 95th percentile risk score is above 80. Inspect recent execution chains and blocked findings."
+
+  - name: mcp-firewall.reliability
+    interval: 30s
+    rules:
+      - alert: MCPFirewallTargetDown
+        expr: up{job="mcp-firewall-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: mcp-firewall
+          category: availability
+        annotations:
+          summary: "MCP Firewall API target is down"
+          description: "Prometheus cannot scrape the gateway API. Check pods, ingress, service discovery, and process health."
+
+      - alert: MCPFirewallHighLatency
+        expr: histogram_quantile(0.95, sum by (le, path) (rate(mcp_firewall_http_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: mcp-firewall
+          category: latency
+        annotations:
+          summary: "MCP Firewall p95 latency is high"
+          description: "A gateway endpoint has p95 latency above 500ms. Check downstream MCP servers, policy evaluation, Redis, and database latency."
+
+      - alert: MCPFirewallServerErrors
+        expr: sum(rate(mcp_firewall_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: mcp-firewall
+          category: errors
+        annotations:
+          summary: "MCP Firewall 5xx errors detected"
+          description: "The gateway is returning sustained 5xx responses. Inspect logs, traces, database connectivity, and Redis availability."
+
+      - alert: MCPFirewallRateLimiterBlockingSpike
+        expr: sum(rate(mcp_firewall_rate_limit_events_total{outcome="blocked"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: mcp-firewall
+          category: abuse
+        annotations:
+          summary: "MCP Firewall rate limiter is blocking heavily"
+          description: "Rate limiting blocks are above 1 per second. Investigate runaway agents, credential abuse, or misconfigured clients."
+
+      - alert: MCPFirewallNoDecisions
+        expr: sum(rate(mcp_firewall_decisions_total[15m])) == 0
+        for: 30m
+        labels:
+          severity: info
+          service: mcp-firewall
+          category: traffic
+        annotations:
+          summary: "MCP Firewall has no decision traffic"
+          description: "No firewall decisions have been recorded for 30 minutes. This may be normal in development or a sign traffic is bypassing the gateway."

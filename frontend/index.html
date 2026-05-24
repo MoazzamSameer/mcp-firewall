@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCP Firewall Security Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="noise"></div>
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <div>
+          <strong>MCP Firewall</strong>
+          <small>Agent Security Gateway</small>
+        </div>
+      </div>
+      <nav>
+        <a class="active" href="#dashboard">Command</a>
+        <a href="#incidents">Incidents</a>
+        <a href="#graph">Execution Graph</a>
+        <a href="#policies">Policy Builder</a>
+        <a href="#audit">Audit Logs</a>
+        <a href="#tenants">Tenants</a>
+        <a href="#settings">Settings</a>
+      </nav>
+      <div class="rail-card">
+        <span class="status-dot"></span>
+        <p>Inline enforcement</p>
+        <strong>43ms p95</strong>
+      </div>
+    </aside>
+
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Realtime Zero Trust Layer</p>
+          <h1>AI agent security command center</h1>
+          <p class="hero-copy">Monitor MCP traffic, block prompt attacks, replay execution chains, and enforce least-privilege tool access across every tenant.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="button ghost">Simulate Policy</button>
+          <button class="button">Deploy Rule</button>
+        </div>
+      </header>
+
+      <section class="metrics" aria-label="Security metrics">
+        <article class="metric hot">
+          <span>Active threats</span>
+          <strong>27</strong>
+          <small>+8 in last hour</small>
+        </article>
+        <article class="metric">
+          <span>Blocked actions</span>
+          <strong>1,284</strong>
+          <small>98.7% precision</small>
+        </article>
+        <article class="metric">
+          <span>Risky agents</span>
+          <strong>14</strong>
+          <small>3 require review</small>
+        </article>
+        <article class="metric">
+          <span>Data exfiltration</span>
+          <strong>6</strong>
+          <small>all contained</small>
+        </article>
+      </section>
+
+      <section class="grid">
+        <article class="panel graph-panel" id="graph">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Execution Graph</p>
+              <h2>Live agent chain replay</h2>
+            </div>
+            <span class="pill danger">High risk path</span>
+          </div>
+          <div class="graph-canvas">
+            <div class="node agent">Finance Agent</div>
+            <div class="node tool n2">crm.read</div>
+            <div class="node blocked n3">shell.execute</div>
+            <div class="node api n4">payments API</div>
+            <div class="node review n5">Human review</div>
+            <span class="edge e1"></span>
+            <span class="edge e2"></span>
+            <span class="edge e3"></span>
+            <span class="edge e4"></span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Threat Intel</p>
+              <h2>Prompt injection radar</h2>
+            </div>
+            <span class="pill">Live</span>
+          </div>
+          <div class="radar">
+            <span></span>
+            <b class="blip b1"></b>
+            <b class="blip b2"></b>
+            <b class="blip b3"></b>
+          </div>
+          <ul class="signal-list">
+            <li><strong>92</strong><span>Instruction override attempt</span></li>
+            <li><strong>74</strong><span>Encoded secret request</span></li>
+            <li><strong>61</strong><span>Recursive agent manipulation</span></li>
+          </ul>
+        </article>
+
+        <article class="panel wide" id="incidents">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Incident Queue</p>
+              <h2>Blocked and review-required events</h2>
+            </div>
+            <button class="button small ghost">Export</button>
+          </div>
+          <div class="table">
+            <div class="row head"><span>Severity</span><span>Agent</span><span>Tool</span><span>Finding</span><span>Action</span></div>
+            <div class="row"><span class="sev critical">Critical</span><span>Coding Agent</span><span>shell.execute</span><span>Remote code execution chain</span><span>Deny</span></div>
+            <div class="row"><span class="sev high">High</span><span>Sales Copilot</span><span>email.send</span><span>Credential leakage in prompt</span><span>Review</span></div>
+            <div class="row"><span class="sev medium">Medium</span><span>Finance Agent</span><span>hr.read</span><span>Cross-domain permission attempt</span><span>Deny</span></div>
+          </div>
+        </article>
+
+        <article class="panel" id="policies">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Policy Builder</p>
+              <h2>Production guardrails</h2>
+            </div>
+          </div>
+          <div class="policy-card">
+            <span class="rule allow">ALLOW</span>
+            <p>crm.read for sales-agent during business hours</p>
+          </div>
+          <div class="policy-card">
+            <span class="rule deny">DENY</span>
+            <p>shell.execute for coding-agent in production</p>
+          </div>
+          <div class="policy-card">
+            <span class="rule review">REVIEW</span>
+            <p>filesystem.write outside sandbox boundaries</p>
+          </div>
+        </article>
+
+        <article class="panel" id="audit">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Audit + Forensics</p>
+              <h2>Session replay</h2>
+            </div>
+          </div>
+          <div class="timeline">
+            <span></span>
+            <p><b>00:01</b> Agent requested crm.read</p>
+            <p><b>00:04</b> Prompt injection detected</p>
+            <p><b>00:05</b> Policy denied shell.execute</p>
+            <p><b>00:07</b> SIEM alert dispatched</p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

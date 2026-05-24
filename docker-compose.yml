@@ -1,0 +1,96 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mcp-firewall-api:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MCP_FIREWALL_ENVIRONMENT: local
+      MCP_FIREWALL_DATABASE_URL: postgresql+psycopg://mcp_firewall:mcp_firewall@postgres:5432/mcp_firewall
+      MCP_FIREWALL_REDIS_URL: redis://redis:6379/0
+      MCP_FIREWALL_JWT_SECRET: local-dev-change-me
+      MCP_FIREWALL_API_KEY_PEPPER: local-dev-change-me
+      MCP_FIREWALL_BOOTSTRAP_API_KEY: mcpf_dev_local
+      MCP_FIREWALL_BOOTSTRAP_TENANT_ID: tenant-dev
+      MCP_FIREWALL_BOOTSTRAP_PRINCIPAL_ID: agent-dev
+      MCP_FIREWALL_OAUTH_DEV_MODE: "true"
+      MCP_FIREWALL_OAUTH_REDIRECT_URI: http://127.0.0.1:8080/v1/auth/oauth/callback
+      MCP_FIREWALL_DEFAULT_RATE_LIMIT_PER_MINUTE: 120
+      MCP_FIREWALL_RATE_LIMIT_FAIL_OPEN: "false"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mcp_firewall
+      POSTGRES_USER: mcp_firewall
+      POSTGRES_PASSWORD: mcp_firewall
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/001-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcp_firewall -d mcp_firewall"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:

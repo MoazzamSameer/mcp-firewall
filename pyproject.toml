@@ -1,0 +1,10 @@
+[project]
+name = "mcp-firewall"
+version = "0.1.0"
+description = "Zero-trust AI agent security gateway for MCP and tool-calling systems."
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
