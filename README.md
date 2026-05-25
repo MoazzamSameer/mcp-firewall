@@ -55,9 +55,10 @@ python -m uvicorn mcp_firewall.server:app --reload --port 8080
 Then evaluate a call:
 
 ```bash
+export MCPF_API_KEY="your-local-api-key"
 curl -s http://127.0.0.1:8080/v1/evaluate \
   -H 'content-type: application/json' \
-  -H 'x-api-key: mcpf_dev_local' \
+  -H "$(printf 'x-api-key: %s' "$MCPF_API_KEY")" \
   -d '{
     "agent_id": "agent-1",
     "session_id": "session-1",
