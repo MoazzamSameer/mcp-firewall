@@ -49,6 +49,39 @@ def test_database_credential_store_persists_and_verifies_key():
     assert len(rows) == 1
 
 
+def test_database_credential_store_upserts_existing_key():
+    # Regression: re-adding an existing key (e.g. the bootstrap key when the
+    # service restarts against a populated DB) must update in place without
+    # raising and without creating a duplicate row.
+    engine = create_db_engine("sqlite+pysqlite:///:memory:")
+    init_database(engine)
+    store = DatabaseCredentialStore(engine, "pepper")
+    api_key = generate_api_key()
+    key_hash = hash_api_key(api_key, "pepper")
+
+    store.add(ApiKeyRecord(
+        key_hash=key_hash,
+        tenant_id="tenant-db",
+        principal_id="agent-db",
+        principal_type="agent",
+        scopes=["gateway:evaluate"],
+    ))
+    store.add(ApiKeyRecord(
+        key_hash=key_hash,
+        tenant_id="tenant-db",
+        principal_id="agent-db",
+        principal_type="agent",
+        scopes=["gateway:evaluate", "gateway:admin"],
+    ))
+
+    with engine.connect() as connection:
+        rows = connection.execute(select(api_keys)).all()
+    assert len(rows) == 1
+    record = store.verify(api_key)
+    assert record is not None
+    assert "gateway:admin" in record.scopes
+
+
 def test_database_audit_sink_persists_decision_and_audit_event():
     engine = create_db_engine("sqlite+pysqlite:///:memory:")
     init_database(engine)

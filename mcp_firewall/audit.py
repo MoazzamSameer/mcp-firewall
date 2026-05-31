@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol
 
 from .policy import FirewallDecision, FirewallRequest
-from .security import redact_sensitive_text
+from .security import redact_sensitive_value
 
 
 class AuditContext(Protocol):
@@ -53,6 +53,6 @@ class JsonlAuditSink:
             source_ip=context.source_ip,
             findings=[finding.__dict__ for finding in decision.findings],
         )
-        payload = redact_sensitive_text(json.dumps(asdict(record), sort_keys=True))
+        payload = json.dumps(redact_sensitive_value(asdict(record)), sort_keys=True)
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(payload + "\n")

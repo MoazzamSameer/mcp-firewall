@@ -25,7 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from .auth import ApiKeyRecord, CredentialStore
 from .audit import AuditContext
 from .policy import FirewallDecision, FirewallRequest
-from .security import verify_api_key
+from .security import redact_sensitive_value, verify_api_key
 
 metadata = MetaData()
 
@@ -111,8 +111,8 @@ class DatabaseCredentialStore(CredentialStore):
         self.api_key_pepper = api_key_pepper
 
     def add(self, record: ApiKeyRecord) -> None:
-        with self.engine.begin() as connection:
-            try:
+        try:
+            with self.engine.begin() as connection:
                 connection.execute(insert(api_keys).values(
                     key_hash=record.key_hash,
                     tenant_id=record.tenant_id,
@@ -123,7 +123,10 @@ class DatabaseCredentialStore(CredentialStore):
                     revoked=record.revoked,
                     created_at=datetime.now(timezone.utc),
                 ))
-            except IntegrityError:
+        except IntegrityError:
+            # The key already exists. A failed INSERT aborts its own transaction
+            # on Postgres, so the recovery UPDATE must run in a fresh transaction.
+            with self.engine.begin() as connection:
                 connection.execute(
                     update(api_keys)
                     .where(api_keys.c.key_hash == record.key_hash)
@@ -164,7 +167,7 @@ class DatabaseAuditSink:
     def write(self, context: AuditContext, request: FirewallRequest, decision: FirewallDecision) -> None:
         checked_at = _parse_datetime(decision.checked_at)
         findings = [finding.__dict__ for finding in decision.findings]
-        arguments_redacted = _json_safe(request.arguments)
+        arguments_redacted = redact_sensitive_value(_json_safe(request.arguments))
         with self.engine.begin() as connection:
             connection.execute(insert(audit_events).values(
                 checked_at=checked_at,
